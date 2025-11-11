@@ -12,6 +12,10 @@ const productSchema = new mongoose.Schema({
         type: Number, 
         required: true
     },
+    category: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Category",
+    },
     fabricType: {
         type: String
     },
@@ -26,7 +30,19 @@ const productSchema = new mongoose.Schema({
         type: [String],
         default: []
     }
+    ,
+    tags: {
+        type: [String],
+        default: []
+    },
+    featured: {
+        type: Boolean,
+        default: false
+    }
 });
+
+// create a text index for basic search on name and description
+productSchema.index({ name: 'text', description: 'text' });
 
 const Product = mongoose.model("Product", productSchema);
 

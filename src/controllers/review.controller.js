@@ -111,7 +111,6 @@ export const deleteReview = async (req, res) => {
         if (!review) {
             return res.status(404).json({ error: "Review not found" });
         }
-
         // Allow owner or admin to delete
         if (review.userId.toString() !== userId && !isAdmin(req)) {
             return res.status(403).json({ error: "Not authorized to delete this review" });

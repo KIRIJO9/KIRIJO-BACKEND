@@ -2,11 +2,12 @@ import bcrypt from "bcryptjs";
 import User from "../models/user.model.js";
 import Address from "../models/address.model.js";
 import Order from "../models/order.model.js";
+import Client from "../models/client.model.js";
 
 // GET /api/users/me
 export const getCurrentUser = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select("-password");
+    const user = await Client.findById(req.user.userId).select("-password");
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
     return res.status(200).json({ success: true, data: user });
   } catch (err) {
@@ -19,11 +20,11 @@ export const getCurrentUser = async (req, res) => {
 export const updateProfile = async (req, res) => {
   try {
     const { firstname, lastname, email, phone } = req.body;
-    const user = await User.findById(req.user.id);
+    const user = await Client.findById(req.user.userId);
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
 
     if (email && email !== user.email) {
-      const existing = await User.findOne({ email });
+      const existing = await Client.findOne({ email });
       if (existing) return res.status(400).json({ success: false, message: "Email already in use" });
       user.email = email;
     }
@@ -50,7 +51,7 @@ export const changePassword = async (req, res) => {
       return res.status(400).json({ success: false, message: "currentPassword and newPassword are required" });
     }
 
-    const user = await User.findById(req.user.id);
+    const user = await Client.findById(req.user.userId);
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
 
     const isMatch = await bcrypt.compare(currentPassword, user.password);
@@ -70,9 +71,9 @@ export const changePassword = async (req, res) => {
 // POST /api/users/addresses
 export const addAddress = async (req, res) => {
   try {
-    const payload = { user: req.user.id, ...req.body };
+    const payload = { user: req.user.userId, ...req.body };
     if (payload.isDefault) {
-      await Address.updateMany({ user: req.user.id }, { isDefault: false });
+      await Address.updateMany({ user: req.user.userId }, { isDefault: false });
     }
     const addr = new Address(payload);
     await addr.save();
@@ -86,7 +87,7 @@ export const addAddress = async (req, res) => {
 // GET /api/users/addresses
 export const getAddresses = async (req, res) => {
   try {
-    const addresses = await Address.find({ user: req.user.id }).sort({ isDefault: -1, createdAt: -1 });
+    const addresses = await Address.find({ user: req.user.userId }).sort({ isDefault: -1, createdAt: -1 });
     return res.status(200).json({ success: true, data: addresses });
   } catch (err) {
     console.error(err.message);
@@ -97,11 +98,11 @@ export const getAddresses = async (req, res) => {
 // PUT /api/users/addresses/:addressId
 export const updateAddress = async (req, res) => {
   try {
-    const addr = await Address.findOne({ _id: req.params.addressId, user: req.user.id });
+    const addr = await Address.findOne({ _id: req.params.addressId, user: req.user.userId });
     if (!addr) return res.status(404).json({ success: false, message: "Address not found" });
 
     if (req.body.isDefault) {
-      await Address.updateMany({ user: req.user.id }, { isDefault: false });
+      await Address.updateMany({ user: req.user.userId }, { isDefault: false });
     }
 
     Object.assign(addr, req.body);
@@ -116,7 +117,7 @@ export const updateAddress = async (req, res) => {
 // DELETE /api/users/addresses/:addressId
 export const deleteAddress = async (req, res) => {
   try {
-    const addr = await Address.findOneAndDelete({ _id: req.params.addressId, user: req.user.id });
+    const addr = await Address.findOneAndDelete({ _id: req.params.addressId, user: req.user.userId });
     if (!addr) return res.status(404).json({ success: false, message: "Address not found" });
     return res.status(200).json({ success: true, message: "Address deleted" });
   } catch (err) {
@@ -128,7 +129,7 @@ export const deleteAddress = async (req, res) => {
 // GET /api/users/orders
 export const getOrderHistory = async (req, res) => {
   try {
-    const orders = await Order.find({ user: req.user.id }).sort({ createdAt: -1 });
+    const orders = await Order.find({ user: req.user.userId }).sort({ createdAt: -1 });
     return res.status(200).json({ success: true, data: orders });
   } catch (err) {
     console.error(err.message);

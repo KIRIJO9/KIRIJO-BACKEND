@@ -5,9 +5,10 @@ import productRoutes from "./routes/product.router.js";
 import cartRoutes from "./routes/cart.router.js";
 import orderRoutes from "./routes/order.router.js";
 import checkoutRoutes from "./routes/checkout.router.js";
-import reviewRoutes from "./routes/reviews.router.js";
+import reviewRoutes from "./routes/review.router.js";
 import wishlistRoutes from "./routes/wishlist.router.js";
 import promotionRoutes from "./routes/promotion.router.js";
+import userRoutes from "./routes/user.router.js";
 import { connectDB } from "./config/db.config.js";
 import cookieParser from "cookie-parser";
 import cors from "cors"
@@ -41,6 +42,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/promotions", promotionRoutes);
+app.use("/api/users", userRoutes);
 
 app.listen(PORT, async () => {
   await connectDB(MONGO_URI)

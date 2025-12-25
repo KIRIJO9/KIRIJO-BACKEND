@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 import Order from "../models/order.model.js";
 import Product from "../models/product.model.js";
-
 const validStatusTransitions = {
   placed: ["processing", "cancelled"],
   processing: ["shipped", "cancelled"],
@@ -10,13 +9,16 @@ const validStatusTransitions = {
   cancelled: []
 };
 
+const isAdmin = (req) => req.user && (req.user.admin === true || req.user.admin === 'true');
+
 // Place Order with stock deduction and price capture
 export const placeOrder = async (req, res) => {
   const session = await mongoose.startSession();
   try {
     session.startTransaction();
 
-    const { userId, items, paymentMode = "COD" } = req.body;
+    const userId = req.user?.userId || req.body.userId;
+    const { items, paymentMode = "COD" } = req.body;
     if (!userId || !items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: "Invalid items or missing userId" });
     }
@@ -83,7 +85,11 @@ export const placeOrder = async (req, res) => {
 // Update order status with validation of allowed transitions
 export const updateOrderStatus = async (req, res) => {
   try {
-    const { orderId, status } = req.body;
+    // Only admin may update
+    if (!isAdmin(req)) return res.status(403).json({ error: "Admin privileges required" });
+
+    const { orderId } = req.params;
+    const { status } = req.body;
 
     const order = await Order.findById(orderId);
     if (!order) {
@@ -110,9 +116,29 @@ export const updateOrderStatus = async (req, res) => {
 // Get all orders for a user with populated product details
 export const getUserOrders = async (req, res) => {
   try {
-    const { userId } = req.params;
-    const orders = await Order.find({ userId }).populate("items.productId");
+    // If admin and query.userId is provided, return for that user, otherwise return current user's orders
+    const requesterId = req.user?.userId;
+    const queryUserId = req.query.userId || requesterId;
+    const orders = await Order.find({ userId: queryUserId }).populate("items.productId");
     res.json(orders);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+};
+
+export const getOrderById = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const order = await Order.findById(orderId).populate("items.productId");
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    // allow owner or admin
+    const requesterId = req.user?.userId;
+    if (order.userId.toString() !== requesterId && !isAdmin(req)) {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+
+    res.json(order);
   } catch (error) {
     res.status(400).json({ error: error.message });
   }

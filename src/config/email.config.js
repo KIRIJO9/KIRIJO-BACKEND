@@ -3,7 +3,6 @@ import nodemailer from "nodemailer"
 
 config()
 
-//object for sending mail
 export const transporter = nodemailer.createTransport({
     service : "gmail",
     auth : {
